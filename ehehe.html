@@ -1,0 +1,262 @@
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  #scene {
+    position: relative;
+    width: 100%;
+    height: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background: #FFD1DC;
+    border-radius: 16px;
+  }
+  #heart-wrap {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 200px;
+    height: 200px;
+    z-index: 10;
+  }
+  #heart-svg {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.08s ease;
+    filter: drop-shadow(0 0 18px rgba(220,50,90,0.35));
+  }
+  #heart-wrap:active #heart-svg { transform: scale(0.93); }
+  .iloveyou {
+    position: absolute;
+    font-size: 15px;
+    font-weight: 500;
+    color: #c0305a;
+    pointer-events: none;
+    animation: floatUp 1.4s ease-out forwards;
+    z-index: 20;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-120px) scale(0.7); }
+  }
+  #hint {
+    margin-top: 18px;
+    font-size: 13px;
+    color: #b0405a;
+    letter-spacing: 0.02em;
+    z-index: 10;
+    transition: opacity 0.4s;
+    font-weight: 500;
+  }
+  #progress-wrap {
+    margin-top: 14px;
+    width: 160px;
+    height: 6px;
+    background: rgba(220,50,90,0.2);
+    border-radius: 99px;
+    overflow: hidden;
+    z-index: 10;
+  }
+  #progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #e0305a, #ff6b9d);
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .confetti-piece {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    animation: confettiFall linear forwards;
+    border-radius: 2px;
+  }
+  @keyframes confettiFall {
+    0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(420px) rotate(720deg); }
+  }
+  .mini-heart {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    animation: confettiFall linear forwards;
+    font-size: 18px;
+    line-height: 1;
+  }
+  #reveal-msg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: white;
+    border-radius: 50%;
+    width: 178px;
+    height: 178px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    padding: 22px;
+    text-align: center;
+    box-shadow: 0 0 0 4px rgba(220,50,90,0.2);
+    transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  #reveal-msg.show { transform: translate(-50%, -50%) scale(1); }
+  #reveal-msg .emoji { font-size: 18px; margin-bottom: 5px; }
+  #reveal-msg p {
+    font-size: 11px;
+    line-height: 1.55;
+    color: #c02050;
+    font-weight: 500;
+  }
+  #reveal-msg .sig {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #e0305a;
+    font-weight: 600;
+  }
+</style>
+
+<div id="scene">
+  <div id="heart-wrap" onclick="handleClick()" role="button" aria-label="Click the heart">
+    <svg id="heart-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <path id="heart-path" d="M50 85 C20 65, 5 50, 5 33 C5 18, 16 8, 28 8 C36 8, 44 13, 50 20 C56 13, 64 8, 72 8 C84 8, 95 18, 95 33 C95 50, 80 65, 50 85Z"
+        fill="#e0305a" stroke="none"/>
+      <ellipse cx="36" cy="30" rx="10" ry="7" fill="rgba(255,255,255,0.18)" style="pointer-events:none"/>
+    </svg>
+    <div id="reveal-msg">
+      <div class="emoji">💌</div>
+      <p>Baby ko, I love you soo soo sooo much 🥺 take it easy okay and dont be too hard on yourself, you're doing amazing and I'm always proud of you</p>
+      <div class="sig">Love, Essi 💗</div>
+    </div>
+  </div>
+  <div id="hint">tap the heart ❤</div>
+  <div id="progress-wrap"><div id="progress-bar"></div></div>
+</div>
+
+<script>
+const TOTAL_CLICKS = 20;
+const phrases = [
+  "I love you ❤️", "Mahal kita 💕", "labyu 😍", "mwuah mwuah 😘",
+  "bebe 💗", "Tangi ko 💞", "I love you so much 💓", "Mahalz 💖",
+  "langga ko 🥺", "I love you!! ❤️", "Mahal kita sobra 💘",
+  "mwuah bebe 😚", "labyu labyu 💕", "Tangi ko talaga 🌸",
+  "I love you more 💗", "Mahalz kita 💝", "bebe ko 🥰",
+  "langga 💞", "❤️❤️❤️", "I love you forever 💫"
+];
+let clicks = 0;
+let exploded = false;
+let beatInterval = null;
+const baseSpeed = 900;
+
+const heartSvg = document.getElementById('heart-svg');
+const progressBar = document.getElementById('progress-bar');
+const hintEl = document.getElementById('hint');
+const scene = document.getElementById('scene');
+const revealMsg = document.getElementById('reveal-msg');
+
+function startBeat(speed) {
+  if (beatInterval) clearInterval(beatInterval);
+  beatInterval = setInterval(() => {
+    heartSvg.style.transform = 'scale(1.12)';
+    setTimeout(() => { heartSvg.style.transform = 'scale(1)'; }, speed * 0.3);
+  }, speed);
+}
+startBeat(baseSpeed);
+
+function spawnILY(x, y, text) {
+  const el = document.createElement('div');
+  el.className = 'iloveyou';
+  el.textContent = text;
+  const offX = (Math.random() - 0.5) * 140;
+  el.style.left = (x + offX - 60) + 'px';
+  el.style.top = (y - 20) + 'px';
+  scene.appendChild(el);
+  setTimeout(() => el.remove(), 1450);
+}
+
+function spawnConfetti() {
+  const colors = ['#e0305a','#ff6b9d','#ffb3c6','#ff4081','#ffd6e7','#c0392b','#ff7eb3','#ffe066'];
+  const heartSymbols = ['❤️','💕','💗','💓','💞','💘','🥺','😘'];
+  const cx = scene.offsetWidth / 2;
+  const cy = 200;
+  for (let i = 0; i < 60; i++) {
+    const isHeart = Math.random() < 0.38;
+    const el = document.createElement('div');
+    if (isHeart) {
+      el.className = 'mini-heart';
+      el.textContent = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+    } else {
+      el.className = 'confetti-piece';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.width = (6 + Math.random() * 10) + 'px';
+      el.style.height = (6 + Math.random() * 10) + 'px';
+      el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    }
+    const angle = (Math.random() * 360) * Math.PI / 180;
+    const dist = 60 + Math.random() * 220;
+    el.style.left = (cx + Math.cos(angle) * dist - 10) + 'px';
+    el.style.top = (cy + Math.sin(angle) * (dist * 0.5) - 10) + 'px';
+    const dur = 1.0 + Math.random() * 1.2;
+    el.style.animationDuration = dur + 's';
+    el.style.animationDelay = (Math.random() * 0.3) + 's';
+    scene.appendChild(el);
+    setTimeout(() => el.remove(), (dur + 0.5) * 1000);
+  }
+}
+
+function explodeHeart() {
+  exploded = true;
+  clearInterval(beatInterval);
+  heartSvg.style.transition = 'transform 0.15s ease';
+  heartSvg.style.transform = 'scale(1.45)';
+  setTimeout(() => {
+    heartSvg.style.transform = 'scale(0)';
+    spawnConfetti();
+    setTimeout(() => {
+      heartSvg.style.transition = 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1)';
+      heartSvg.style.transform = 'scale(1)';
+      document.getElementById('heart-path').style.transition = 'opacity 0.4s';
+      document.getElementById('heart-path').style.opacity = '0.18';
+      revealMsg.classList.add('show');
+      hintEl.style.opacity = '0';
+    }, 600);
+  }, 180);
+}
+
+function handleClick() {
+  if (exploded) return;
+  clicks++;
+  progressBar.style.width = ((clicks / TOTAL_CLICKS) * 100) + '%';
+
+  const speed = Math.max(180, baseSpeed - (clicks / TOTAL_CLICKS) * 720);
+  startBeat(speed);
+
+  const wrap = document.getElementById('heart-wrap');
+  const rect = wrap.getBoundingClientRect();
+  const sceneRect = scene.getBoundingClientRect();
+  const x = rect.left - sceneRect.left + rect.width / 2;
+  const y = rect.top - sceneRect.top;
+  spawnILY(x, y, phrases[clicks - 1] || "Mahal kita ❤️");
+
+  if (clicks >= TOTAL_CLICKS) {
+    setTimeout(explodeHeart, 300);
+  } else if (clicks === 1) {
+    hintEl.textContent = 'keep going bebe... 💕';
+  } else if (clicks === 8) {
+    hintEl.textContent = 'halos na! 💗';
+  } else if (clicks === 14) {
+    hintEl.textContent = 'almost there!! 🥺';
+  }
+}
+</script>
